@@ -21,3 +21,7 @@ A secure family document management and smart application assistance platform.
 ## Development
 Frontend: npm run dev
 Backend: python -m uvicorn app.main:app --reload
+
+
+
+Link: http://127.0.0.1:5173/
