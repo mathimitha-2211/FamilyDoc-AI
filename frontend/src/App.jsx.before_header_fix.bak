@@ -1,0 +1,443 @@
+﻿import React, { useEffect, useState } from "react";
+import { supabase } from "./supabase";
+
+const API = "/api";
+const categories = [
+  { id: "personal", title: "Personal", icon: "👤", desc: "Identity and personal records", docs: ["Aadhaar Card","PAN Card","Voter ID","Passport","Driving Licence","Birth Certificate","Ration Card","Address Proof","Marriage Certificate"] },
+  { id: "bank", title: "Bank Details", icon: "🏦", desc: "Banking and financial records", docs: ["Bank Passbook","Bank Statement","Cancelled Cheque","Insurance Policy","Loan Documents","Fixed Deposit Receipt"] },
+  { id: "education", title: "Education", icon: "🎓", desc: "Academic records and certificates", docs: ["10th Marksheet","12th Marksheet","First Graduate Certificate","First Graduate Declaration","First Graduate Family Member Certificate","Transfer Certificate","Bonafide Certificate","Community Certificate","Income Certificate","Degree Certificate","Semester Marksheet","College ID","Scholarship Documents"] },
+  { id: "medical", title: "Medical", icon: "🩺", desc: "Medical records and reports", docs: ["Medical Reports","Prescription","Lab Test Report","Discharge Summary","Vaccination Record","Health Insurance"] },
+  { id: "other", title: "Other Documents", icon: "📁", desc: "Additional important records", docs: ["Property Documents","Rental Agreement","Employment Certificate","Salary Slip","Experience Certificate","Utility Bill","Other"] }
+];
+const labels = {
+  en: {
+    welcome:"Welcome back", vault:"My Vault", private:"Your private document space",
+    open:"Open vault", save:"Save details", saved:"Details saved successfully",
+    upload:"Upload document", download:"Download", delete:"Delete", documents:"Documents",
+    details:"Details", back:"Back to My Vault", login:"Login", signup:"Create account",
+    email:"Email address", password:"Password", name:"Full name", google:"Continue with Google",
+    or:"OR", noaccount:"Don't have an account?", haveaccount:"Already have an account?",
+    profile:"Profile", userId:"Your User ID", language:"Language", logout:"Logout",
+    family:"Family connection", otp:"Generate Family OTP", enterOtp:"Enter family OTP",
+    connect:"Connect", members:"Connected family members", shared:"Documents shared with me",
+    empty:"No documents uploaded yet.", choose:"Choose a file", category:"Category",
+    removeConfirm:"Delete this document?", personal:"Personal details", bank:"Bank details",
+    education:"Education details", medical:"Medical details", other:"Other details",
+    first:"First Graduate Certificate", voter:"Voter ID"
+  },
+  ta: {
+    welcome:"மீண்டும் வரவேற்கிறோம்", vault:"எனது ஆவணப் பெட்டகம்",
+    private:"உங்கள் தனிப்பட்ட ஆவண இடம்", open:"பெட்டகத்தைத் திறக்க",
+    save:"விவரங்களைச் சேமி", saved:"விவரங்கள் சேமிக்கப்பட்டன",
+    upload:"ஆவணத்தைப் பதிவேற்று", download:"பதிவிறக்கு", delete:"நீக்கு",
+    documents:"ஆவணங்கள்", details:"விவரங்கள்", back:"பெட்டகத்திற்குத் திரும்பு",
+    login:"உள்நுழை", signup:"கணக்கை உருவாக்கு", email:"மின்னஞ்சல்",
+    password:"கடவுச்சொல்", name:"முழுப் பெயர்", google:"Google மூலம் தொடரவும்",
+    or:"அல்லது", noaccount:"கணக்கு இல்லையா?", haveaccount:"ஏற்கனவே கணக்கு உள்ளதா?",
+    profile:"சுயவிவரம்", userId:"உங்கள் பயனர் எண்", language:"மொழி",
+    logout:"வெளியேறு", family:"குடும்ப இணைப்பு", otp:"குடும்ப OTP உருவாக்கு",
+    enterOtp:"குடும்ப OTP உள்ளிடவும்", connect:"இணைக்கவும்",
+    members:"இணைக்கப்பட்ட குடும்ப உறுப்பினர்கள்",
+    shared:"என்னுடன் பகிரப்பட்ட ஆவணங்கள்", empty:"ஆவணங்கள் இன்னும் பதிவேற்றப்படவில்லை.",
+    choose:"கோப்பைத் தேர்வு செய்", category:"வகை", personal:"தனிப்பட்ட விவரங்கள்",
+    bank:"வங்கி விவரங்கள்", education:"கல்வி விவரங்கள்", medical:"மருத்துவ விவரங்கள்",
+    other:"மற்ற விவரங்கள்", first:"முதல் பட்டதாரி சான்றிதழ்", voter:"வாக்காளர் அடையாள அட்டை"
+  }
+};
+
+export default function App() {
+  const [token,setToken] = useState(localStorage.getItem("fd_token") || "");
+  const [user,setUser] = useState(null);
+  const [mode,setMode] = useState("login");
+  const [name,setName] = useState("");
+  const [email,setEmail] = useState("");
+  const [password,setPassword] = useState("");
+  const [lang,setLang] = useState(localStorage.getItem("fd_lang") || "en");
+  const [page,setPage] = useState("home");
+  const [category,setCategory] = useState(null);
+  const [details,setDetails] = useState({});
+  const [docs,setDocs] = useState([]);
+  const [links,setLinks] = useState([]);
+  const [shared,setShared] = useState([]);
+  const [otp,setOtp] = useState("");
+  const [generated,setGenerated] = useState("");
+  const [message,setMessage] = useState("");
+  const [loading,setLoading] = useState(false);
+  const [profileOpen,setProfileOpen] = useState(false);
+  const [vaultModal,setVaultModal] = useState(false);
+  const [vaultPassword,setVaultPassword] = useState("");
+  const [vaultConfigured,setVaultConfigured] = useState(false);
+  const [vaultBusy,setVaultBusy] = useState(false);
+
+  const t = labels[lang];
+  const headers = () => ({ Authorization:"Bearer "+token });
+  async function req(path,opts={}) {
+    const r = await fetch(API+path,{...opts,headers:{...headers(),...(opts.headers||{})}});
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok) throw Error(d.detail || "Request failed");
+    return d;
+  }
+  async function refresh() {
+    const [d,l,s] = await Promise.all([
+      req("/documents"),req("/family/links"),req("/family/shared")
+    ]);
+    setDocs(d);setLinks(l);setShared(s);
+  }
+  useEffect(() => {
+    if(!token) return;
+    req("/me").then(setUser).then(refresh).catch(() => {
+      localStorage.removeItem("fd_token");setToken("");setUser(null);
+    });
+  },[token]);
+
+  useEffect(() => {
+    // Finish Supabase Google OAuth redirect and exchange the token with backend.
+    supabase.auth.getSession().then(async ({data}) => {
+      const access = data?.session?.access_token;
+      if(!access || localStorage.getItem("fd_token")) return;
+      try {
+        const r = await fetch(API+"/auth/supabase",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({access_token:access})
+        });
+        const d = await r.json();
+        if(!r.ok) throw Error(d.detail || "Google login failed");
+        localStorage.setItem("fd_token",d.token);setToken(d.token);setUser(d.user);
+      } catch(e) { setMessage(e.message); }
+    });
+  },[]);
+
+  async function openVault() {
+    setMessage("");
+    setVaultPassword("");
+    try {
+      const status = await req("/vault-password/status");
+      setVaultConfigured(status.configured);
+      setVaultModal(true);
+    } catch(e) {
+      setMessage(e.message);
+    }
+  }
+
+  async function submitVaultPassword(e) {
+    e.preventDefault();
+    if (vaultPassword.length < 6) {
+      setMessage("Please enter at least 6 characters.");
+      return;
+    }
+    setVaultBusy(true);
+    setMessage("");
+    try {
+      await req(vaultConfigured ? "/vault-password/verify" : "/vault-password/set", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({password:vaultPassword})
+      });
+      setVaultModal(false);
+      setVaultPassword("");
+      setPage("vault");
+    } catch(e) {
+      setMessage(e.message);
+    } finally {
+      setVaultBusy(false);
+    }
+  }
+
+  async function auth(e) {
+    e.preventDefault();setLoading(true);setMessage("");
+    try {
+      const r = await fetch(API+(mode==="login"?"/login":"/signup"),{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name,email,password})
+      });
+      const d = await r.json();
+      if(!r.ok) throw Error(d.detail || "Authentication failed");
+      localStorage.setItem("fd_token",d.token);setToken(d.token);setUser(d.user);
+    } catch(e) { setMessage(e.message); }
+    finally { setLoading(false); }
+  }
+  async function googleLogin() {
+    setMessage("");
+    const {error} = await supabase.auth.signInWithOAuth({
+      provider:"google",
+      options:{redirectTo:window.location.origin}
+    });
+    if(error) setMessage(error.message);
+  }
+  async function openCategory(c) {
+    setCategory(c);setPage("category");setMessage("");
+    try { setDetails(await req("/vault/"+c.id)); }
+    catch(e) { setMessage(e.message); }
+  }
+  async function saveDetails() {
+    try {
+      await req("/vault/"+category.id,{
+        method:"PUT",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({data:details})
+      });
+      setMessage(t.saved);
+    } catch(e) { setMessage(e.message); }
+  }
+  async function upload(e,cat) {
+    const f=e.target.files?.[0];if(!f)return;
+    const form=new FormData();form.append("file",f);form.append("category",cat.title);
+    try {
+      await req("/documents",{method:"POST",body:form});
+      setMessage("Document uploaded.");await refresh();
+    } catch(err) { setMessage(err.message); }
+    e.target.value="";
+  }
+  async function download(id,other=false) {
+    try {
+      const r=await fetch(API+(other?`/family/shared/${id}/download`:`/documents/${id}/download`),{headers:headers()});
+      if(!r.ok) {const d=await r.json();throw Error(d.detail||"Download failed");}
+      const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="FamilyDoc";a.click();URL.revokeObjectURL(url);
+    } catch(e) {setMessage(e.message);}
+  }
+  async function deleteDoc(id) {
+    if(!window.confirm(t.delete+"?"))return;
+    try {await req("/documents/"+id,{method:"DELETE"});await refresh();setMessage("Document deleted.");}
+    catch(e) {setMessage(e.message);}
+  }
+  async function generateOtp() {
+    try {const d=await req("/family/invite",{method:"POST"});setGenerated(d.otp);setMessage("OTP expires in 10 minutes.");}
+    catch(e) {setMessage(e.message);}
+  }
+  async function connect() {
+    try {
+      const d=await req("/family/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({otp})});
+      setMessage(d.message);setOtp("");await refresh();
+    } catch(e) {setMessage(e.message);}
+  }
+  async function share(linkId) {
+    const ids=docs.filter(d=>d._selected).map(d=>d.id);
+    if(!ids.length)return;
+    try {
+      await req(`/family/links/${linkId}/share`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({document_ids:ids})});
+      setMessage("Selected documents shared.");await refresh();
+    } catch(e) {setMessage(e.message);}
+  }
+  async function logout() {
+    try {await req("/logout",{method:"POST"});} catch {}
+    localStorage.removeItem("fd_token");setToken("");setUser(null);
+    setPage("home");setCategory(null);
+  }
+  function field(key,label,type="text") {
+    return <label className="field" key={key}>{label}
+      <input type={type} value={details[key]||""}
+        onChange={e=>setDetails(v=>({...v,[key]:e.target.value}))}/>
+    </label>;
+  }
+
+  if(!token || !user) return <main className="auth-shell">
+    <section className="auth-card">
+      <div className="brand-mark">F</div>
+      <h1>FamilyDoc AI</h1>
+      <p>Private family document space</p>
+      <div className="language-row">
+        <span>{t.language}</span>
+        <button className={lang==="en"?"active":""} onClick={()=>{setLang("en");localStorage.setItem("fd_lang","en");}}>English</button>
+        <button className={lang==="ta"?"active":""} onClick={()=>{setLang("ta");localStorage.setItem("fd_lang","ta");}}>தமிழ்</button>
+      </div>
+      <button className="google-login-button" onClick={googleLogin}>🌐 {t.google}</button>
+      <div className="google-divider">{t.or}</div>
+      <div className="tabs">
+        <button className={mode==="login"?"active":""} onClick={()=>setMode("login")}>{t.login}</button>
+        <button className={mode==="signup"?"active":""} onClick={()=>setMode("signup")}>{t.signup}</button>
+      </div>
+      <form onSubmit={auth}>
+        {mode==="signup" && <label className="field">{t.name}<input value={name} onChange={e=>setName(e.target.value)} required/></label>}
+        <label className="field">{t.email}<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+        <label className="field">{t.password}<input type="password" minLength="8" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
+        <button className="primary full" disabled={loading}>{loading?"Please wait...":t.login}</button>
+      </form>
+      <p className="auth-switch" onClick={()=>setMode(mode==="login"?"signup":"login")}>
+        {mode==="login"?t.noaccount:t.haveaccount}
+      </p>
+      {message && <div className="notice">{message}</div>}
+    </section>
+  </main>;
+
+  return <main className="app">
+    <header className="topbar">
+      <div className="brand"><span className="brand-mark small">F</span> FamilyDoc AI</div>
+      <div className="header-actions">
+        <button onClick={()=>{setLang(lang==="en"?"ta":"en");localStorage.setItem("fd_lang",lang==="en"?"ta":"en");}}>
+          {lang==="en"?"தமிழ்":"English"}
+        </button>
+        <button className="profile-button" onClick={()=>setProfileOpen(!profileOpen)}>
+          <span className="avatar-small">👤</span>
+          <span>{user.name}</span>
+          <span>⌄</span>
+        </button>
+      </div>
+    </header>
+
+    {profileOpen && <aside className="profile-panel">
+      <h3>{t.profile}</h3>
+      <b>{user.name}</b>
+      <p>{user.email}</p>
+      <div className="profile-id">{t.userId}<strong>{user.user_code}</strong></div>
+      <p>Username: @{user.username}</p>
+      <button className="secondary" onClick={()=>setProfileOpen(false)}>Close</button>
+    </aside>}
+
+    {vaultModal && <div className="modal-backdrop">
+      <section className="vault-lock-card">
+        <div className="vault-lock-icon">🔐</div>
+        <h2>{vaultConfigured ? "Unlock My Vault" : "Set My Vault Password"}</h2>
+        <p>{vaultConfigured
+          ? "Enter your Vault password to access your private documents."
+          : "Create a separate password to protect your private Vault."}</p>
+        <form onSubmit={submitVaultPassword}>
+          <label className="field">Vault password
+            <input type="password" value={vaultPassword}
+              onChange={e=>setVaultPassword(e.target.value)}
+              minLength="6" autoComplete="new-password"
+              placeholder="At least 6 characters" required />
+          </label>
+          <button className="primary full" disabled={vaultBusy}>
+            {vaultBusy ? "Please wait..." : (vaultConfigured ? "Unlock Vault" : "Set Password")}
+          </button>
+          <button type="button" className="secondary full"
+            onClick={()=>{setVaultModal(false);setVaultPassword("");}}>
+            Cancel
+          </button>
+        </form>
+      </section>
+    </div>}
+
+    <div className="content">
+      {page==="home" && <>
+        <section className="hero">
+          <div>
+            <div className="eyebrow">YOUR PRIVATE FAMILY SPACE</div>
+            <h1>{t.welcome}, {user.name}</h1>
+            <p>Keep your important family documents together.</p>
+          </div>
+          <div className="hero-symbol">✦</div>
+        </section>
+        <section className="id-card">
+          <div><span>{t.userId}</span><strong>{user.user_code}</strong></div>
+          <span>@{user.username}</span>
+        </section>
+        <button className="vault-main" onClick={openVault}>
+          <div className="vault-icon">🔐</div>
+          <div><h2>{t.vault}</h2><p>{t.private}</p></div>
+          <strong>→</strong>
+        </button>
+        <section className="panel">
+          <h2>{t.family}</h2>
+          <p>Generate a one-time OTP and share it privately with a family member.</p>
+          <button className="primary" onClick={generateOtp}>{t.otp}</button>
+          {generated && <div className="otp-display">{generated}<small>10 minutes</small></div>}
+          <label className="field">{t.enterOtp}
+            <input value={otp} maxLength="6" onChange={e=>setOtp(e.target.value.replace(/\D/g,""))} placeholder="6-digit OTP"/>
+          </label>
+          <button className="secondary" disabled={otp.length!==6} onClick={connect}>{t.connect}</button>
+          <h3>{t.members}</h3>
+          {links.length===0?<p>No family members connected yet.</p>:links.map(l=><p key={l.id}>{l.member_name} ({l.member_email})</p>)}
+        </section>
+        <section className="panel">
+          <h2>{t.shared}</h2>
+          {shared.length===0?<p>No documents shared with you yet.</p>:shared.map(d=><div className="document" key={d.id}>
+            <span>{d.filename} — {d.owner_name}</span><button onClick={()=>download(d.id,true)}>{t.download}</button>
+          </div>)}
+        </section>
+      </>}
+
+      {page==="vault" && <>
+        <button className="back-button" onClick={()=>setPage("home")}>← Home</button>
+        <div className="section-heading"><div><h1>{t.vault}</h1><p>{t.private}</p></div></div>
+        <div className="member-grid">
+          {categories.map(c=><button className="member-card" key={c.id} onClick={()=>openCategory(c)}>
+            <div className="avatar">{c.icon}</div><h3>{c.title}</h3><p>{c.desc}</p><span>Open category →</span>
+          </button>)}
+        </div>
+      </>}
+
+      {page==="category" && category && <>
+        <button className="back-button" onClick={openVault}>← {t.back}</button>
+        <section className="hero compact">
+          <div><div className="eyebrow">MY VAULT</div><h1>{category.icon} {category.title}</h1><p>{category.desc}</p></div>
+        </section>
+        <section className="panel">
+          <h2>{t.details}</h2>
+          {category.id==="personal" && <>
+            {field("full_name","Full name")}
+            {field("dob","Date of birth","date")}
+            {field("mobile","Mobile number","tel")}
+            {field("email","Email address","email")}
+            {field("current_address","Current address")}
+            {field("permanent_address","Permanent address")}
+            {field("blood_group","Blood group")}
+            {field("emergency_contact","Emergency contact")}
+          </>}
+          {category.id==="bank" && <>
+            {field("account_holder","Account holder name")}
+            {field("bank_name","Bank name")}
+            {field("account_number","Account number")}
+            {field("ifsc","IFSC code")}
+            {field("branch","Branch")}
+            {field("account_type","Account type")}
+            {field("upi","UPI ID")}
+            {field("nominee","Nominee name")}
+          </>}
+          {category.id==="education" && <>
+            {field("student_name","Student name")}
+            {field("institution","Institution name")}
+            {field("register_number","Register number")}
+            {field("course","Course / Degree")}
+            {field("department","Department")}
+            {field("year","Year of study")}
+            {field("graduation_year","Graduation year")}
+          </>}
+          {category.id==="medical" && <>
+            {field("patient_name","Patient name")}
+            {field("blood_group","Blood group")}
+            {field("allergies","Allergies")}
+            {field("emergency_contact","Emergency contact")}
+            {field("doctor","Doctor details")}
+            {field("hospital","Hospital details")}
+          </>}
+          {category.id==="other" && <>
+            {field("description","Description")}
+            {field("notes","Additional notes")}
+          </>}
+          <button className="primary" onClick={saveDetails}>{t.save}</button>
+        </section>
+        <section className="panel">
+          <div className="section-heading"><h2>{t.documents}</h2>
+            <label className="upload-button">{t.upload}
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx" hidden
+                onChange={e=>upload(e,category)}/>
+            </label>
+          </div>
+          <p className="muted">You can upload PDF, JPG, PNG, WEBP, TXT or DOCX files (maximum 20 MB).</p>
+          {category.docs.map(docName=><div className="document-type" key={docName}>
+            <span>📄 {docName}</span>
+            <label className="mini-upload">Add file<input type="file" hidden
+              accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx"
+              onChange={e=>upload(e,category)}/></label>
+          </div>)}
+          <h3>Saved files</h3>
+          {docs.filter(d=>(d.category||"Other").toLowerCase()===category.title.toLowerCase()).length===0
+            ? <p>{t.empty}</p>
+            : docs.filter(d=>(d.category||"Other").toLowerCase()===category.title.toLowerCase()).map(d=>
+              <div className="document" key={d.id}>
+                <span>📎 {d.filename}</span>
+                <div><button onClick={()=>download(d.id)}>{t.download}</button>
+                <button className="danger" onClick={()=>deleteDoc(d.id)}>{t.delete}</button></div>
+              </div>)}
+        </section>
+      </>}
+      {message && <div className="notice" onClick={()=>setMessage("")}>{message}　×</div>}
+    </div>
+    <nav className="bottom-nav">
+      <button onClick={()=>{setPage("home");setCategory(null);}}>⌂<span>Home</span></button>
+      <button onClick={()=>{setPage("vault");setCategory(null);}}>▣<span>{t.vault}</span></button>
+      <button onClick={()=>setProfileOpen(!profileOpen)}>◉<span>{t.profile}</span></button>
+    </nav>
+  </main>;
+}

@@ -1,0 +1,12 @@
+﻿import React from "react";
+
+export default function App() {
+  return (
+    <main className="welcome">
+      <div className="brand">FamilyDoc AI</div>
+      <h1>One Family. One Secure Digital Space.</h1>
+      <p>Your family document management platform.</p>
+      <span>Project foundation is ready.</span>
+    </main>
+  );
+}

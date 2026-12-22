@@ -1,0 +1,42 @@
+﻿* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f7fb;
+  color: #17233d;
+}
+
+.welcome {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.brand {
+  font-size: 22px;
+  font-weight: 700;
+  color: #3658bb;
+  margin-bottom: 24px;
+}
+
+h1 {
+  font-size: clamp(28px, 5vw, 46px);
+  max-width: 700px;
+}
+
+.welcome p {
+  font-size: 18px;
+  color: #64748b;
+}
+
+.welcome span {
+  margin-top: 20px;
+  color: #16865c;
+}

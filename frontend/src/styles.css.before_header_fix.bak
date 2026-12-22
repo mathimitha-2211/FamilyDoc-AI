@@ -1,0 +1,123 @@
+﻿*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;background:#f3f6fb;color:#17243b}
+button,input{font:inherit}
+button{cursor:pointer}
+.auth-shell{min-height:100vh;display:grid;place-items:center;padding:22px;background:linear-gradient(135deg,#10254b,#315d9c)}
+.auth-card{width:min(460px,100%);background:white;border-radius:25px;padding:32px;box-shadow:0 22px 70px #07152b55}
+.auth-card h1{text-align:center;color:#17396d;margin:14px 0 5px}
+.auth-card>p{text-align:center;color:#75839a}
+.brand-mark{width:54px;height:54px;border-radius:17px;background:#244f91;color:white;display:grid;place-items:center;font-size:27px;font-weight:800;margin:auto}
+.brand-mark.small{width:35px;height:35px;font-size:19px;border-radius:11px;margin:0}
+.language-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:18px 0}
+.language-row span{font-size:13px;color:#687991}
+.language-row button{border:1px solid #dce3ef;background:#f7f9fc;padding:8px 12px;border-radius:9px;color:#34517b}
+.language-row button.active{background:#244f91;color:white}
+.google-login-button{width:100%;height:48px;border:1px solid #d6deea;border-radius:11px;background:white;color:#243955;font-weight:700}
+.google-login-button:hover{background:#f6f8fc}
+.google-divider{display:flex;align-items:center;gap:12px;color:#94a0b1;font-size:12px;margin:20px 0}
+.google-divider:before,.google-divider:after{content:"";height:1px;background:#e3e8ef;flex:1}
+.tabs{display:flex;gap:8px;margin:15px 0}
+.tabs button{flex:1;border:0;background:#edf1f7;padding:11px;border-radius:10px;color:#4b5c77}
+.tabs button.active{background:#234b88;color:white}
+.field{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:650;color:#364a67;margin:14px 0}
+.field input{width:100%;padding:13px;border:1px solid #d7dfeb;border-radius:10px;outline:none;background:white}
+.field input:focus{border-color:#4778ba;box-shadow:0 0 0 3px #4778ba18}
+.primary,.secondary,.upload-button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:12px 17px;font-weight:700;background:#244f91;color:white;margin:5px 5px 5px 0}
+.primary:disabled,.secondary:disabled{opacity:.45;cursor:not-allowed}
+.primary.full{width:100%;margin-top:10px}
+.secondary,.upload-button{background:#eaf0fa;color:#244f91}
+.auth-switch{cursor:pointer;color:#315a92!important;font-weight:650}
+.notice{background:#fff4d9;color:#795617;padding:13px 16px;border-radius:11px;margin:15px 0;cursor:pointer}
+.app{min-height:100vh;padding-bottom:85px}
+.topbar{height:70px;background:white;border-bottom:1px solid #e4e9f1;display:flex;align-items:center;justify-content:space-between;padding:0 5%;position:sticky;top:0;z-index:5}
+.profile-button{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:#28466f;font-weight:700}
+.avatar-small{width:35px;height:35px;border-radius:50%;display:grid;place-items:center;background:#eaf0fa}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:#203f73;font-size:19px}
+.header-actions{display:flex;gap:8px}
+.header-actions button{border:1px solid #dce3ee;background:white;border-radius:9px;padding:9px 12px;color:#244a88}
+.content{max-width:1100px;margin:auto;padding:30px 26px}
+.hero{background:linear-gradient(115deg,#15366a,#3567a7);border-radius:22px;padding:34px;color:white;display:flex;justify-content:space-between;align-items:center;min-height:190px}
+.hero h1{font-size:clamp(25px,4vw,35px);margin:13px 0 9px}
+.hero p{color:#d9e6f8;margin:0}
+.hero-symbol{font-size:65px;opacity:.55}
+.eyebrow{font-size:11px;letter-spacing:2px;font-weight:800;color:#e0c98f}
+.hero.compact{margin:18px 0;padding:25px 30px;min-height:140px}
+.id-card{background:white;border:1px solid #e3e9f1;padding:18px 22px;border-radius:15px;margin:17px 0 25px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#24436f}
+.id-card span,.id-card strong{display:block}
+.id-card span{font-size:12px;color:#7a899e}
+.id-card strong{font-size:21px;letter-spacing:1px;margin-top:5px}
+.vault-main{width:100%;display:flex;align-items:center;gap:18px;text-align:left;background:white;border:1px solid #e0e7f1;border-radius:18px;padding:23px;color:#233e68;box-shadow:0 5px 18px #1b37600a}
+.vault-main:hover{border-color:#7295c5;transform:translateY(-1px)}
+.vault-main h2{margin:0 0 6px}.vault-main p{margin:0;color:#8190a5}
+.vault-main>strong{margin-left:auto;font-size:25px}
+.vault-icon{width:54px;height:54px;border-radius:16px;background:#eaf0fb;display:grid;place-items:center;font-size:27px}
+.panel{background:white;border:1px solid #e2e8f1;border-radius:17px;padding:23px;margin:20px 0}
+.panel h2{color:#1e3b69;margin:0 0 12px}
+.panel h3{color:#294a7a;margin-top:25px}
+.panel p,.muted{color:#7b899d;font-size:14px}
+.profile-panel{position:fixed;left:18px;top:76px;z-index:15;width:min(320px,calc(100vw - 36px));background:white;border:1px solid #e0e6ef;border-radius:16px;padding:20px;box-shadow:0 15px 45px #10254b30}
+.profile-panel h3{margin-top:0;color:#244b86}
+.profile-panel p{color:#74839a;font-size:13px}
+.profile-id{background:#f2f5fa;border-radius:10px;padding:12px;margin:13px 0;color:#687b97;font-size:12px}
+.profile-id strong{display:block;font-size:18px;color:#244b86;margin-top:5px}
+.member-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:22px}
+.member-card{background:white;border:1px solid #e1e7f0;border-radius:16px;padding:22px;text-align:left;color:#243d67;transition:.2s}
+.member-card:hover{border-color:#7194c5;transform:translateY(-2px);box-shadow:0 8px 25px #19365b10}
+.member-card h3{margin:13px 0 5px;font-size:18px}
+.member-card p{color:#8592a5;font-size:13px;min-height:35px}
+.member-card span{font-size:13px;color:#426ca5;font-weight:700}
+.avatar{width:49px;height:49px;border-radius:15px;background:#eaf0fa;display:grid;place-items:center;font-size:25px}
+.back-button{border:0;background:transparent;color:#31598e;padding:8px 0;font-weight:700}
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+.section-heading h1{color:#203e70}
+.document{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #edf0f5;padding:13px 0;overflow-wrap:anywhere}
+.document button{border:0;border-radius:8px;padding:8px 11px;background:#edf2fb;color:#244a88;margin:2px}
+.document button.danger{background:#fff0ef;color:#a43d35}
+.document-type{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #edf0f5;padding:10px 0;color:#425675;font-size:14px}
+.mini-upload{background:#edf2fb;color:#244a88;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.upload-button{cursor:pointer;white-space:nowrap}
+.otp-display{display:inline-flex;align-items:center;gap:14px;background:#edf3ff;border:1px dashed #7295c5;color:#214d8b;border-radius:12px;padding:13px 18px;font-size:26px;font-weight:800;letter-spacing:5px;margin:10px 0}
+.otp-display small{font-size:11px;letter-spacing:0;color:#7185a3}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:68px;background:white;border-top:1px solid #e4e9f1;display:flex;justify-content:center;gap:65px;z-index:8}
+.bottom-nav button{border:0;background:transparent;color:#31598e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:21px}
+.bottom-nav span{font-size:11px}
+@media(max-width:650px){
+ .content{padding:19px 13px}
+ .topbar{padding:0 10px;height:62px}
+ .brand{font-size:15px;gap:5px}
+ .header-actions button{font-size:11px;padding:8px}
+ .profile-button{font-size:12px;gap:4px}
+ .hero{padding:24px 19px;min-height:165px}
+ .hero-symbol{font-size:40px}
+ .id-card{align-items:flex-start;flex-direction:column}
+ .member-grid{grid-template-columns:1fr 1fr;gap:9px}
+ .member-card{padding:14px}
+ .member-card h3{font-size:15px}
+ .member-card p{font-size:12px}
+ .panel{padding:16px}
+ .document{align-items:flex-start;flex-direction:column}
+ .bottom-nav{gap:40px}
+ .auth-card{padding:24px 19px}
+}
+
+
+/* Profile in the top-right */
+.topbar{flex-direction:row}
+.header-actions{align-items:center}
+.profile-button{display:flex;align-items:center;gap:9px;border:1px solid #e0e7f0;background:#f8faff;padding:7px 12px;border-radius:12px;color:#294b7e;font-weight:700}
+.profile-button:hover{background:#edf3ff}
+.profile-panel{left:auto;right:18px;top:76px}
+
+/* Separate password protection for My Vault */
+.modal-backdrop{position:fixed;inset:0;background:#07172b99;z-index:30;display:grid;place-items:center;padding:18px}
+.vault-lock-card{width:min(420px,100%);background:white;border-radius:22px;padding:27px;box-shadow:0 25px 80px #07152b55}
+.vault-lock-card h2{text-align:center;color:#203f73;margin:14px 0 8px}
+.vault-lock-card p{text-align:center;color:#77869b;font-size:14px;line-height:1.5}
+.vault-lock-icon{width:65px;height:65px;margin:auto;border-radius:20px;background:#eaf1ff;display:grid;place-items:center;font-size:31px}
+.vault-lock-card .full{width:100%;margin:7px 0}
+@media(max-width:650px){
+ .profile-button{padding:6px 8px;font-size:12px}
+ .profile-button .avatar-small{width:29px;height:29px}
+ .topbar .brand{font-size:14px}
+ .vault-lock-card{padding:22px}
+}
