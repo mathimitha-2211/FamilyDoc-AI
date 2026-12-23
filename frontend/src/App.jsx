@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { UserRound, Landmark, GraduationCap, Stethoscope, Folder, Globe, Moon, Shield, Lock, KeyRound, FileText, Paperclip } from "lucide-react";
 
 const API = "/api";
 const categories = [
-  { id: "personal", title: "Personal", icon: "👤", desc: "Identity and personal records", docs: ["Aadhaar Card","PAN Card","Voter ID","Passport","Driving Licence","Birth Certificate","Ration Card","Address Proof","Marriage Certificate"] },
-  { id: "bank", title: "Bank Details", icon: "🏦", desc: "Banking and financial records", docs: ["Bank Passbook","Bank Statement","Cancelled Cheque","Insurance Policy","Loan Documents","Fixed Deposit Receipt"] },
-  { id: "education", title: "Education", icon: "🎓", desc: "Academic records and certificates", docs: ["10th Marksheet","12th Marksheet","First Graduate Certificate","First Graduate Declaration","First Graduate Family Member Certificate","Transfer Certificate","Bonafide Certificate","Community Certificate","Income Certificate","Degree Certificate","Semester Marksheet","College ID","Scholarship Documents"] },
-  { id: "medical", title: "Medical", icon: "🩺", desc: "Medical records and reports", docs: ["Medical Reports","Prescription","Lab Test Report","Discharge Summary","Vaccination Record","Health Insurance"] },
-  { id: "other", title: "Other Documents", icon: "📁", desc: "Additional important records", docs: ["Property Documents","Rental Agreement","Employment Certificate","Salary Slip","Experience Certificate","Utility Bill","Other"] }
+  { id: "personal", title: "Personal", icon: <UserRound size={22}/>, desc: "Identity and personal records", docs: ["Aadhaar Card","PAN Card","Voter ID","Passport","Driving Licence","Birth Certificate","Ration Card","Address Proof","Marriage Certificate"] },
+  { id: "bank", title: "Bank Details", icon: <Landmark size={22}/>, desc: "Banking and financial records", docs: ["Bank Passbook","Bank Statement","Cancelled Cheque","Insurance Policy","Loan Documents","Fixed Deposit Receipt"] },
+  { id: "education", title: "Education", icon: <GraduationCap size={22}/>, desc: "Academic records and certificates", docs: ["10th Marksheet","12th Marksheet","First Graduate Certificate","First Graduate Declaration","First Graduate Family Member Certificate","Transfer Certificate","Bonafide Certificate","Community Certificate","Income Certificate","Degree Certificate","Semester Marksheet","College ID","Scholarship Documents"] },
+  { id: "medical", title: "Medical", icon: <Stethoscope size={22}/>, desc: "Medical records and reports", docs: ["Medical Reports","Prescription","Lab Test Report","Discharge Summary","Vaccination Record","Health Insurance"] },
+  { id: "other", title: "Other Documents", icon: <Folder size={22}/>, desc: "Additional important records", docs: ["Property Documents","Rental Agreement","Employment Certificate","Salary Slip","Experience Certificate","Utility Bill","Other"] }
 ];
 const labels = {
   en: {
@@ -68,6 +69,9 @@ export default function App() {
   const [otp,setOtp] = useState("");
   const [generated,setGenerated] = useState("");
   const [message,setMessage] = useState("");
+  const [previewUrl,setPreviewUrl] = useState("");
+  const [previewName,setPreviewName] = useState("");
+  const [previewType,setPreviewType] = useState("");
   const [loading,setLoading] = useState(false);
   const [profileOpen,setProfileOpen] = useState(false);
   const [settingsOpen,setSettingsOpen] = useState(false);
@@ -332,6 +336,37 @@ export default function App() {
       a.href=url;a.download="FamilyDoc";a.click();URL.revokeObjectURL(url);
     } catch(e) {setMessage(e.message);}
   }
+  async function preview(id, filename) {
+    try {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+
+      const r = await fetch(API+`/documents/${id}/download`, {
+        headers: headers()
+      });
+
+      if (!r.ok) {
+        const d = await r.json();
+        throw Error(d.detail || "Preview failed");
+      }
+
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+
+      setPreviewUrl(url);
+      setPreviewName(filename || "Document preview");
+      setPreviewType(blob.type || "");
+    } catch (e) {
+      setMessage(e.message);
+    }
+  }
+
+  function closePreview() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl("");
+    setPreviewName("");
+    setPreviewType("");
+  }
+
   async function deleteDoc(id) {
     if(!window.confirm(t.delete+"?"))return;
     try {await req("/documents/"+id,{method:"DELETE"});await refresh();setMessage("Document deleted.");}
@@ -377,7 +412,7 @@ export default function App() {
         <button className={lang==="en"?"active":""} onClick={()=>{setLang("en");localStorage.setItem("fd_lang","en");}}>English</button>
         <button className={lang==="ta"?"active":""} onClick={()=>{setLang("ta");localStorage.setItem("fd_lang","ta");}}>தமிழ்</button>
       </div>
-      <button className="google-login-button" onClick={googleLogin}>🌐 {t.google}</button>
+      <button className="google-login-button" onClick={googleLogin}><Globe size={18}/> {t.google}</button>
       <div className="google-divider">{t.or}</div>
       <div className="tabs">
         <button className={mode==="login"?"active":""} onClick={()=>setMode("login")}>{t.login}</button>
@@ -392,6 +427,53 @@ export default function App() {
       <p className="auth-switch" onClick={()=>setMode(mode==="login"?"signup":"login")}>
         {mode==="login"?t.noaccount:t.haveaccount}
       </p>
+      {previewUrl && <div style={{
+        position:"fixed", inset:0, zIndex:99999,
+        background:"rgba(0,0,0,0.85)",
+        display:"flex", alignItems:"center",
+        justifyContent:"center", padding:"15px"
+      }}>
+        <section style={{
+          background:"var(--panel, white)",
+          color:"var(--text, #111)",
+          width:"100%", maxWidth:"1000px",
+          height:"90vh", borderRadius:"14px",
+          display:"flex", flexDirection:"column",
+          overflow:"hidden"
+        }}>
+          <div style={{
+            display:"flex", alignItems:"center",
+            justifyContent:"space-between",
+            padding:"12px 16px", gap:"10px"
+          }}>
+            <strong style={{overflow:"hidden",textOverflow:"ellipsis"}}>
+              {previewName}
+            </strong>
+            <button type="button" onClick={closePreview}
+              style={{
+                fontSize:"18px", padding:"8px 16px",
+                cursor:"pointer", borderRadius:"8px"
+              }}>
+              × Close
+            </button>
+          </div>
+          <div style={{flex:1, minHeight:0, background:"#eeeeee"}}>
+            {previewType.startsWith("image/") ?
+              <img src={previewUrl} alt={previewName}
+                style={{
+                  width:"100%", height:"100%",
+                  objectFit:"contain"
+                }} />
+              :
+              <iframe src={previewUrl} title={previewName}
+                style={{
+                  width:"100%", height:"100%",
+                  border:0, background:"white"
+                }} />
+            }
+          </div>
+        </section>
+      </div>}
       {message && <div className="notice">{message}</div>}
     </section>
   </main>;
@@ -531,7 +613,7 @@ export default function App() {
               </button>
               <button className={darkMode?"theme-card selected":"theme-card"}
                 onClick={()=>setDarkMode(true)}>
-                <span className="theme-preview dark-preview">🌙</span>
+                <span className="theme-preview dark-preview"><Moon size={20}/></span>
                 <strong>{lang==="en"?"Dark mode":"இருண்ட தோற்றம்"}</strong>
                 {darkMode && <small>✓ Selected</small>}
               </button>
@@ -543,7 +625,7 @@ export default function App() {
 
   <button type="button" className="settings-detail-row settings-detail-button"
     onClick={()=>{setSettingsSection("account");setSettingsNotice("");}}>
-    <span>👤</span>
+    <span><UserRound size={20}/></span>
     <div>
       <strong>{lang==="en"?"Account preferences":"à®•à®£à®•à¯à®•à¯ à®µà®¿à®°à¯à®ªà¯à®ªà®™à¯à®•à®³à¯"}</strong>
       <small>{lang==="en"?"Your profile and account information":"à®‰à®™à¯à®•à®³à¯ à®•à®£à®•à¯à®•à¯ à®µà®¿à®µà®°à®™à¯à®•à®³à¯"}</small>
@@ -553,7 +635,7 @@ export default function App() {
 
   <button type="button" className="settings-detail-row settings-detail-button"
     onClick={()=>{setSettingsSection("privacy");setSettingsNotice("");}}>
-    <span>🛡️</span>
+    <span><Shield size={20}/></span>
     <div>
       <strong>{lang==="en"?"Privacy":"à®¤à®©à®¿à®¯à¯à®°à®¿à®®à¯ˆ"}</strong>
       <small>{lang==="en"?"Private documents and family sharing":"à®¤à®©à®¿à®ªà¯à®ªà®Ÿà¯à®Ÿ à®†à®µà®£à®™à¯à®•à®³à¯ à®®à®±à¯à®±à¯à®®à¯ à®•à¯à®Ÿà¯à®®à¯à®ªà®ªà¯ à®ªà®•à®¿à®°à¯à®µà¯"}</small>
@@ -572,7 +654,7 @@ export default function App() {
         setSettingsNotice(error.message);
       }
     }}>
-    <span>🔒</span>
+    <span><Lock size={20}/></span>
     <div>
       <strong>{lang==="en"?"Security":"à®ªà®¾à®¤à¯à®•à®¾à®ªà¯à®ªà¯"}</strong>
       <small>{lang==="en"?"Vault protection and account security":"à®ªà¯†à®Ÿà¯à®Ÿà®•à®ªà¯ à®ªà®¾à®¤à¯à®•à®¾à®ªà¯à®ªà¯"}</small>
@@ -582,7 +664,7 @@ export default function App() {
 
   <button type="button" className="settings-detail-row settings-detail-button"
     onClick={()=>{setSettingsSection("password");setSettingsNotice("");}}>
-    <span>🔑</span>
+    <span><KeyRound size={20}/></span>
     <div>
       <strong>{lang==="en"?"Change password":"à®•à®Ÿà®µà¯à®šà¯à®šà¯Šà®²à¯à®²à¯ˆ à®®à®¾à®±à¯à®±à¯"}</strong>
       <small>{lang==="en"?"Update your account password":"à®•à®£à®•à¯à®•à¯ à®•à®Ÿà®µà¯à®šà¯à®šà¯Šà®²à¯à®²à¯ˆà®ªà¯ à®ªà¯à®¤à¯à®ªà¯à®ªà®¿à®•à¯à®•à®µà¯à®®à¯"}</small>
@@ -696,7 +778,7 @@ export default function App() {
     </div>}
     {vaultModal && <div className="modal-backdrop">
       <section className="vault-lock-card">
-        <div className="vault-lock-icon">🔒</div>
+        <div className="vault-lock-icon"><Lock size={20}/></div>
         <h2>{vaultConfigured ? "Unlock My Vault" : "Set My Vault Password"}</h2>
         <p>{vaultConfigured
           ? "Enter your Vault password to access your private documents."
@@ -735,7 +817,7 @@ export default function App() {
           <span>@{user.username}</span>
         </section>
         <button className="vault-main" onClick={openVault}>
-          <div className="vault-icon">🔒</div>
+          <div className="vault-icon"><Lock size={20}/></div>
           <div><h2>{t.vault}</h2><p>{t.private}</p></div>
           <strong>→</strong>
         </button>
@@ -832,7 +914,7 @@ export default function App() {
 
             return <div className="document-type" key={docName}>
               <div className="document-type-heading">
-                <span>📄 {docName}</span>
+                <span><FileText size={18}/> {docName}</span>
                 <label className="mini-upload">
                   Add file
                   <input type="file" hidden
@@ -844,9 +926,9 @@ export default function App() {
                 ? <p className="muted">No files saved under this type.</p>
                 : matchingFiles.map(d=>
                     <div className="document" key={d.id}>
-                      <span>📎 {d.filename}</span>
+                      <span><Paperclip size={18}/> {d.filename}</span>
                       <div>
-                        <button onClick={()=>download(d.id)}>{t.download}</button>
+                        <button onClick={()=>preview(d.id,d.filename)}>Preview</button><button onClick={()=>download(d.id)}>{t.download}</button>
                         <button className="danger"
                           onClick={()=>deleteDoc(d.id)}>{t.delete}</button>
                       </div>
@@ -867,9 +949,9 @@ export default function App() {
                 && !d.document_type
               ).map(d=>
                 <div className="document" key={d.id}>
-                  <span>📎 {d.filename}</span>
+                  <span><Paperclip size={18}/> {d.filename}</span>
                   <div>
-                    <button onClick={()=>download(d.id)}>{t.download}</button>
+                    <button onClick={()=>preview(d.id,d.filename)}>Preview</button><button onClick={()=>download(d.id)}>{t.download}</button>
                     <button className="danger"
                       onClick={()=>deleteDoc(d.id)}>{t.delete}</button>
                   </div>
@@ -878,6 +960,53 @@ export default function App() {
           }
         </section>
       </>}
+      {previewUrl && <div style={{
+        position:"fixed", inset:0, zIndex:99999,
+        background:"rgba(0,0,0,0.85)",
+        display:"flex", alignItems:"center",
+        justifyContent:"center", padding:"15px"
+      }}>
+        <section style={{
+          background:"var(--panel, white)",
+          color:"var(--text, #111)",
+          width:"100%", maxWidth:"1000px",
+          height:"90vh", borderRadius:"14px",
+          display:"flex", flexDirection:"column",
+          overflow:"hidden"
+        }}>
+          <div style={{
+            display:"flex", alignItems:"center",
+            justifyContent:"space-between",
+            padding:"12px 16px", gap:"10px"
+          }}>
+            <strong style={{overflow:"hidden",textOverflow:"ellipsis"}}>
+              {previewName}
+            </strong>
+            <button type="button" onClick={closePreview}
+              style={{
+                fontSize:"18px", padding:"8px 16px",
+                cursor:"pointer", borderRadius:"8px"
+              }}>
+              × Close
+            </button>
+          </div>
+          <div style={{flex:1, minHeight:0, background:"#eeeeee"}}>
+            {previewType.startsWith("image/") ?
+              <img src={previewUrl} alt={previewName}
+                style={{
+                  width:"100%", height:"100%",
+                  objectFit:"contain"
+                }} />
+              :
+              <iframe src={previewUrl} title={previewName}
+                style={{
+                  width:"100%", height:"100%",
+                  border:0, background:"white"
+                }} />
+            }
+          </div>
+        </section>
+      </div>}
       {message && <div className="notice" onClick={()=>setMessage("")}>{message}　×</div>}
     </div>
   </main>;
